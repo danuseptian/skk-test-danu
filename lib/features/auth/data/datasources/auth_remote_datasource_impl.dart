@@ -4,6 +4,7 @@ import '../models/user_model.dart';
 import 'auth_datasource.dart';
 
 /// Implementation of AuthRemoteDataSource using ApiClient
+/// Integrated with restapi.adequateshop.com
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final ApiClient _apiClient;
 
@@ -16,15 +17,22 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }) async {
     try {
       final response = await _apiClient.post<Map<String, dynamic>>(
-        '/auth/login',
-        data: LoginRequest(email: email, password: password).toJson(),
+        '/authaccount/login',
+        data: {'email': email, 'password': password},
       );
 
       if (response.data == null) {
         throw const ServerException('Empty response from server');
       }
 
-      return AuthResponse.fromJson(response.data!);
+      final data = response.data!;
+
+      // Check for error message from API
+      if (data['code'] != null && data['code'] != 0) {
+        throw ServerException(data['message']?.toString() ?? 'Login failed');
+      }
+
+      return AuthResponse.fromApiResponse(data);
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerException(e.toString());
@@ -39,19 +47,24 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }) async {
     try {
       final response = await _apiClient.post<Map<String, dynamic>>(
-        '/auth/register',
-        data: RegisterRequest(
-          email: email,
-          password: password,
-          name: name,
-        ).toJson(),
+        '/authaccount/registration',
+        data: {'name': name, 'email': email, 'password': password},
       );
 
       if (response.data == null) {
         throw const ServerException('Empty response from server');
       }
 
-      return AuthResponse.fromJson(response.data!);
+      final data = response.data!;
+
+      // Check for error message from API
+      if (data['code'] != null && data['code'] != 0) {
+        throw ServerException(
+          data['message']?.toString() ?? 'Registration failed',
+        );
+      }
+
+      return AuthResponse.fromApiResponse(data);
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerException(e.toString());
@@ -60,56 +73,26 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> logout() async {
-    try {
-      await _apiClient.post('/auth/logout');
-    } catch (e) {
-      // Ignore logout errors, always clear local data
-    }
+    // This API doesn't have logout endpoint, just clear local data
   }
 
   @override
   Future<UserModel> getCurrentUser() async {
-    try {
-      final response = await _apiClient.get<Map<String, dynamic>>('/auth/me');
-
-      if (response.data == null) {
-        throw const ServerException('Empty response from server');
-      }
-
-      return UserModel.fromJson(response.data!);
-    } catch (e) {
-      if (e is AppException) rethrow;
-      throw ServerException(e.toString());
-    }
+    // This API doesn't have a get current user endpoint
+    // In real implementation, we would cache the user data from login
+    throw const ServerException('Get current user not supported by this API');
   }
 
   @override
   Future<AuthResponse> refreshToken(String refreshToken) async {
-    try {
-      final response = await _apiClient.post<Map<String, dynamic>>(
-        '/auth/refresh',
-        data: {'refresh_token': refreshToken},
-      );
-
-      if (response.data == null) {
-        throw const ServerException('Empty response from server');
-      }
-
-      return AuthResponse.fromJson(response.data!);
-    } catch (e) {
-      if (e is AppException) rethrow;
-      throw ServerException(e.toString());
-    }
+    // This API doesn't support refresh token
+    throw const ServerException('Refresh token not supported by this API');
   }
 
   @override
   Future<void> forgotPassword(String email) async {
-    try {
-      await _apiClient.post('/auth/forgot-password', data: {'email': email});
-    } catch (e) {
-      if (e is AppException) rethrow;
-      throw ServerException(e.toString());
-    }
+    // This API doesn't have forgot password endpoint
+    throw const ServerException('Forgot password not supported by this API');
   }
 
   @override
@@ -117,14 +100,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String token,
     required String newPassword,
   }) async {
-    try {
-      await _apiClient.post(
-        '/auth/reset-password',
-        data: {'token': token, 'password': newPassword},
-      );
-    } catch (e) {
-      if (e is AppException) rethrow;
-      throw ServerException(e.toString());
-    }
+    // This API doesn't have reset password endpoint
+    throw const ServerException('Reset password not supported by this API');
   }
 }

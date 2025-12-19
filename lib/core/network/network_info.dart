@@ -16,7 +16,6 @@ class NetworkInfoImpl implements NetworkInfo {
 
   @override
   Future<bool> get isConnected async {
-    // TODO: Implement with connectivity_plus
     // final result = await _connectivity.checkConnectivity();
     // return result != ConnectivityResult.none;
     return true; // Default to true for now
@@ -24,7 +23,6 @@ class NetworkInfoImpl implements NetworkInfo {
 
   @override
   Stream<bool> get onConnectivityChanged {
-    // TODO: Implement with connectivity_plus
     // return _connectivity.onConnectivityChanged.map(
     //   (result) => result != ConnectivityResult.none,
     // );

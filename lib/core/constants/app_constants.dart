@@ -5,7 +5,7 @@ abstract class AppConstants {
   static const String appVersion = '1.0.0';
 
   // API
-  static const String baseUrl = 'https://api.example.com';
+  static const String baseUrl = 'http://restapi.adequateshop.com/api';
   static const Duration connectionTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
 
@@ -15,6 +15,11 @@ abstract class AppConstants {
   static const String userKey = 'user_data';
   static const String themeKey = 'theme_mode';
   static const String localeKey = 'locale';
+
+  // Remember Me Keys
+  static const String rememberMeKey = 'remember_me';
+  static const String savedEmailKey = 'saved_email';
+  static const String savedPasswordKey = 'saved_password';
 
   // Pagination
   static const int defaultPageSize = 20;

@@ -97,4 +97,51 @@ class LocalStorageService {
     await removeRefreshToken();
     await remove(AppConstants.userKey);
   }
+
+  // Remember Me operations
+  Future<bool> setRememberMe(bool value) async {
+    return await setBool(AppConstants.rememberMeKey, value);
+  }
+
+  bool getRememberMe() {
+    return getBool(AppConstants.rememberMeKey) ?? false;
+  }
+
+  Future<bool> saveLoginCredentials({
+    required String email,
+    required String password,
+  }) async {
+    final emailSaved = await setString(AppConstants.savedEmailKey, email);
+    final passwordSaved = await setString(
+      AppConstants.savedPasswordKey,
+      password,
+    );
+    return emailSaved && passwordSaved;
+  }
+
+  String? getSavedEmail() {
+    return getString(AppConstants.savedEmailKey);
+  }
+
+  String? getSavedPassword() {
+    return getString(AppConstants.savedPasswordKey);
+  }
+
+  Future<void> clearLoginCredentials() async {
+    await remove(AppConstants.rememberMeKey);
+    await remove(AppConstants.savedEmailKey);
+    await remove(AppConstants.savedPasswordKey);
+  }
+
+  /// Get saved credentials as a map if Remember Me is enabled
+  Map<String, String>? getSavedCredentials() {
+    if (getRememberMe()) {
+      final email = getSavedEmail();
+      final password = getSavedPassword();
+      if (email != null && password != null) {
+        return {'email': email, 'password': password};
+      }
+    }
+    return null;
+  }
 }

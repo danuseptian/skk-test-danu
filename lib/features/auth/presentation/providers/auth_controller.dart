@@ -43,29 +43,39 @@ class AuthController extends _$AuthController {
   }
 
   Future<void> _checkAuthStatus() async {
-    final getCurrentUser = ref.read(getCurrentUserUseCaseProvider);
-    final result = await getCurrentUser();
+    try {
+      final getCurrentUser = await ref.read(
+        getCurrentUserUseCaseProvider.future,
+      );
+      final result = await getCurrentUser();
 
-    result.fold((failure) => state = const AuthUnauthenticated(), (user) {
-      if (user != null) {
-        state = AuthAuthenticated(user);
-      } else {
-        state = const AuthUnauthenticated();
-      }
-    });
+      result.fold((failure) => state = const AuthUnauthenticated(), (user) {
+        if (user != null) {
+          state = AuthAuthenticated(user);
+        } else {
+          state = const AuthUnauthenticated();
+        }
+      });
+    } catch (e) {
+      state = const AuthUnauthenticated();
+    }
   }
 
   /// Login with email and password
   Future<void> login({required String email, required String password}) async {
     state = const AuthLoading();
 
-    final loginUseCase = ref.read(loginUseCaseProvider);
-    final result = await loginUseCase(email: email, password: password);
+    try {
+      final loginUseCase = await ref.read(loginUseCaseProvider.future);
+      final result = await loginUseCase(email: email, password: password);
 
-    result.fold(
-      (failure) => state = AuthError(failure.message),
-      (user) => state = AuthAuthenticated(user),
-    );
+      result.fold(
+        (failure) => state = AuthError(failure.message),
+        (user) => state = AuthAuthenticated(user),
+      );
+    } catch (e) {
+      state = AuthError(e.toString());
+    }
   }
 
   /// Register new user
@@ -76,27 +86,34 @@ class AuthController extends _$AuthController {
   }) async {
     state = const AuthLoading();
 
-    final registerUseCase = ref.read(registerUseCaseProvider);
-    final result = await registerUseCase(
-      email: email,
-      password: password,
-      name: name,
-    );
+    try {
+      final registerUseCase = await ref.read(registerUseCaseProvider.future);
+      final result = await registerUseCase(
+        email: email,
+        password: password,
+        name: name,
+      );
 
-    result.fold(
-      (failure) => state = AuthError(failure.message),
-      (user) => state = AuthAuthenticated(user),
-    );
+      result.fold(
+        (failure) => state = AuthError(failure.message),
+        (user) => state = AuthAuthenticated(user),
+      );
+    } catch (e) {
+      state = AuthError(e.toString());
+    }
   }
 
   /// Logout current user
   Future<void> logout() async {
     state = const AuthLoading();
 
-    final logoutUseCase = ref.read(logoutUseCaseProvider);
-    await logoutUseCase();
-
-    state = const AuthUnauthenticated();
+    try {
+      final logoutUseCase = await ref.read(logoutUseCaseProvider.future);
+      await logoutUseCase();
+      state = const AuthUnauthenticated();
+    } catch (e) {
+      state = const AuthUnauthenticated();
+    }
   }
 
   /// Clear error and return to unauthenticated state

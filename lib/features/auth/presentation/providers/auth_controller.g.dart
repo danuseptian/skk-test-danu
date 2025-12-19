@@ -6,7 +6,7 @@ part of 'auth_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$authControllerHash() => r'3f6b2174b4f6fb474ddc27fa7e62ead31d1d6198';
+String _$authControllerHash() => r'81deb86410d0113bd258953dd940273a0dbdd8d3';
 
 /// Auth controller using AsyncNotifier pattern
 ///

@@ -9,22 +9,33 @@ class LoadingWidget extends StatelessWidget {
     this.size = 40.0,
     this.color,
     this.strokeWidth = 3.0,
+    this.message,
   });
 
   final double size;
   final Color? color;
   final double strokeWidth;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CircularProgressIndicator(
-          strokeWidth: strokeWidth,
-          valueColor: color != null ? AlwaysStoppedAnimation(color) : null,
-        ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: size,
+            height: size,
+            child: CircularProgressIndicator(
+              strokeWidth: strokeWidth,
+              valueColor: color != null ? AlwaysStoppedAnimation(color) : null,
+            ),
+          ),
+          if (message != null) ...[
+            const SizedBox(height: AppSizes.spacing16),
+            Text(message!, style: Theme.of(context).textTheme.bodyMedium),
+          ],
+        ],
       ),
     );
   }

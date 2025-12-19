@@ -1,6 +1,15 @@
 /// Application size constants for consistent spacing and sizing
 abstract class AppSizes {
-  // Spacing
+  // Spacing (shorthand aliases)
+  static const double xxs = 2.0;
+  static const double xs = 4.0;
+  static const double sm = 8.0;
+  static const double md = 16.0;
+  static const double lg = 24.0;
+  static const double xl = 32.0;
+  static const double xxl = 48.0;
+
+  // Spacing (legacy/explicit naming)
   static const double spacing2 = 2.0;
   static const double spacing4 = 4.0;
   static const double spacing8 = 8.0;
@@ -14,7 +23,13 @@ abstract class AppSizes {
   static const double spacing56 = 56.0;
   static const double spacing64 = 64.0;
 
-  // Border Radius
+  // Border Radius (shorthand aliases)
+  static const double radiusSm = 4.0;
+  static const double radiusMd = 8.0;
+  static const double radiusLg = 12.0;
+  static const double radiusXl = 16.0;
+
+  // Border Radius (legacy/explicit naming)
   static const double radiusSmall = 4.0;
   static const double radiusMedium = 8.0;
   static const double radiusLarge = 12.0;

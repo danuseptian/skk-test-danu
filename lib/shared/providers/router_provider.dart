@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/home/presentation/pages/analytics_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 
 part 'router_provider.g.dart';
@@ -11,13 +14,28 @@ part 'router_provider.g.dart';
 @riverpod
 GoRouter router(Ref ref) {
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: RoutePaths.login,
     debugLogDiagnostics: true,
     routes: [
       GoRoute(
-        path: '/',
-        name: 'home',
+        path: RoutePaths.login,
+        name: RouteNames.login,
+        builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: RoutePaths.register,
+        name: RouteNames.register,
+        builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: RoutePaths.home,
+        name: RouteNames.home,
         builder: (context, state) => const HomePage(),
+      ),
+      GoRoute(
+        path: RoutePaths.analytics,
+        name: RouteNames.analytics,
+        builder: (context, state) => const AnalyticsPage(),
       ),
     ],
     errorBuilder: (context, state) => ErrorPage(error: state.error),
@@ -31,6 +49,7 @@ abstract class RoutePaths {
   static const String register = '/register';
   static const String profile = '/profile';
   static const String settings = '/settings';
+  static const String analytics = '/analytics';
 }
 
 /// Route names constants
@@ -40,6 +59,7 @@ abstract class RouteNames {
   static const String register = 'register';
   static const String profile = 'profile';
   static const String settings = 'settings';
+  static const String analytics = 'analytics';
 }
 
 /// Error page for unknown routes

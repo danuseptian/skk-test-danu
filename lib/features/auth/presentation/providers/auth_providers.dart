@@ -15,8 +15,8 @@ part 'auth_providers.g.dart';
 // ==================== Data Sources ====================
 
 @riverpod
-AuthLocalDataSource authLocalDataSource(Ref ref) {
-  final prefs = ref.watch(sharedPreferencesProvider).requireValue;
+Future<AuthLocalDataSource> authLocalDataSource(Ref ref) async {
+  final prefs = await ref.watch(sharedPreferencesProvider.future);
   return AuthLocalDataSourceImpl(prefs);
 }
 
@@ -36,10 +36,11 @@ NetworkInfo networkInfo(Ref ref) {
 // ==================== Repository ====================
 
 @riverpod
-AuthRepository authRepository(Ref ref) {
+Future<AuthRepository> authRepository(Ref ref) async {
+  final localDataSource = await ref.watch(authLocalDataSourceProvider.future);
   return AuthRepositoryImpl(
     remoteDataSource: ref.watch(authRemoteDataSourceProvider),
-    localDataSource: ref.watch(authLocalDataSourceProvider),
+    localDataSource: localDataSource,
     networkInfo: ref.watch(networkInfoProvider),
   );
 }
@@ -47,26 +48,31 @@ AuthRepository authRepository(Ref ref) {
 // ==================== Use Cases ====================
 
 @riverpod
-LoginUseCase loginUseCase(Ref ref) {
-  return LoginUseCase(ref.watch(authRepositoryProvider));
+Future<LoginUseCase> loginUseCase(Ref ref) async {
+  final repository = await ref.watch(authRepositoryProvider.future);
+  return LoginUseCase(repository);
 }
 
 @riverpod
-RegisterUseCase registerUseCase(Ref ref) {
-  return RegisterUseCase(ref.watch(authRepositoryProvider));
+Future<RegisterUseCase> registerUseCase(Ref ref) async {
+  final repository = await ref.watch(authRepositoryProvider.future);
+  return RegisterUseCase(repository);
 }
 
 @riverpod
-LogoutUseCase logoutUseCase(Ref ref) {
-  return LogoutUseCase(ref.watch(authRepositoryProvider));
+Future<LogoutUseCase> logoutUseCase(Ref ref) async {
+  final repository = await ref.watch(authRepositoryProvider.future);
+  return LogoutUseCase(repository);
 }
 
 @riverpod
-GetCurrentUserUseCase getCurrentUserUseCase(Ref ref) {
-  return GetCurrentUserUseCase(ref.watch(authRepositoryProvider));
+Future<GetCurrentUserUseCase> getCurrentUserUseCase(Ref ref) async {
+  final repository = await ref.watch(authRepositoryProvider.future);
+  return GetCurrentUserUseCase(repository);
 }
 
 @riverpod
-ForgotPasswordUseCase forgotPasswordUseCase(Ref ref) {
-  return ForgotPasswordUseCase(ref.watch(authRepositoryProvider));
+Future<ForgotPasswordUseCase> forgotPasswordUseCase(Ref ref) async {
+  final repository = await ref.watch(authRepositoryProvider.future);
+  return ForgotPasswordUseCase(repository);
 }

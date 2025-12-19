@@ -51,4 +51,9 @@ abstract class AppColors {
   static const Color success = Color(0xFF4CAF50);
   static const Color warning = Color(0xFFFF9800);
   static const Color info = Color(0xFF2196F3);
+
+  // Text Colors
+  static const Color textPrimary = Color(0xFF1C1B1F);
+  static const Color textSecondary = Color(0xFF79747E);
+  static const Color textDisabled = Color(0xFFCAC4D0);
 }
