@@ -126,18 +126,4 @@ Lokasi Kode Penting (ringkas)
   - Auth: `lib/features/auth/` (data, domain, presentation)
   - Home: `lib/features/home/` (pages: `home_page.dart`, `analytics_page.dart`)
   - Users: `lib/features/users/` (use cases, controllers)
-
-Rekomendasi Perbaikan / Next Steps
-----------------------------------
-- Implementasikan runtime permission handling untuk storage jika app butuh akses file secara nyata.
-- Hapus placeholder (social login, forgot password) jika tidak diperlukan.
-- Tambahkan unit/integration tests untuk use-cases dan controllers.
-- Jika ingin dark mode lagi nanti: pertimbangkan menambahkan toggle yang hanya memilih `ThemeMode.light` atau `ThemeMode.dark` tanpa mengikuti sistem, atau simpan preferensi pengguna.
-
-Jika Anda mau, saya bisa:
-- Menambahkan file README ringkas berbahasa Indonesia yang merangkum hal di atas.
-- Menambahkan panduan runtime permission (contoh implementasi `permission_handler`).
-- Menghasilkan dokumentasi API (jika Anda memberi detail endpoint/use-case signatures).
-
----
-Dokumentasi dibuat otomatis dari struktur dan implementasi yang ada di kode sumber. Jika Anda ingin format lain (mis. Markdown terpisah per fitur, atau dokumentasi bahasa Inggris), beri tahu saya.
+ 
