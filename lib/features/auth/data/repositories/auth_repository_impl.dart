@@ -36,7 +36,7 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
       );
 
-      // Save tokens and user data locally
+      // Save tokens and user locally on successful login
       await _localDataSource.saveTokens(
         accessToken: response.accessToken,
         refreshToken: response.refreshToken,
@@ -72,13 +72,7 @@ class AuthRepositoryImpl implements AuthRepository {
         name: name,
       );
 
-      // Save tokens and user data locally
-      await _localDataSource.saveTokens(
-        accessToken: response.accessToken,
-        refreshToken: response.refreshToken,
-      );
-      await _localDataSource.saveUser(response.user);
-
+      // Do NOT auto-save tokens/user on registration — require explicit login
       return Right(response.user.toEntity());
     } on ValidationException catch (e) {
       return Left(ValidationFailure(e.message, e.errors));

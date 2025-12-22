@@ -4,6 +4,7 @@ class UserListItem {
   final String name;
   final String email;
   final String? avatarUrl;
+  final bool isActive;
   final DateTime? createdAt;
 
   const UserListItem({
@@ -11,6 +12,7 @@ class UserListItem {
     required this.name,
     required this.email,
     this.avatarUrl,
+    this.isActive = true,
     this.createdAt,
   });
 
@@ -25,5 +27,6 @@ class UserListItem {
   int get hashCode => id.hashCode;
 
   @override
-  String toString() => 'UserListItem(id: $id, name: $name, email: $email)';
+  String toString() =>
+      'UserListItem(id: $id, name: $name, email: $email, isActive: $isActive)';
 }

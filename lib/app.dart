@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
 import 'shared/providers/router_provider.dart';
-import 'shared/providers/theme_provider.dart';
+// App uses a single light theme only
 
 /// Main application widget
 class App extends ConsumerWidget {
@@ -12,14 +12,11 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
-    final themeMode = ref.watch(themeModeNotifierProvider);
 
     return MaterialApp.router(
       title: 'SKK Test Danu',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: themeMode,
       routerConfig: router,
     );
   }

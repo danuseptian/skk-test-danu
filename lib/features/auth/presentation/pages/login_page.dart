@@ -8,6 +8,7 @@ import '../../../../core/widgets/animated_widgets.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../../../shared/providers/router_provider.dart';
+import '../providers/auth_controller.dart';
 
 /// Login page with beautiful animations
 class LoginPage extends ConsumerStatefulWidget {
@@ -20,16 +21,81 @@ class LoginPage extends ConsumerStatefulWidget {
 class _LoginPageState extends ConsumerState<LoginPage>
     with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _emailController = TextEditingController(text: '');
+  final _passwordController = TextEditingController(text: '');
 
   bool _isLoading = false;
   bool _rememberMe = false;
+  bool _listenerSetup = false;
 
   @override
   void initState() {
     super.initState();
     _loadSavedCredentials();
+  }
+
+  void _setupAuthListener() {
+    if (_listenerSetup) return;
+    _listenerSetup = true;
+
+    ref.listenManual(authControllerProvider, (previous, next) {
+      if (!mounted) return;
+
+      switch (next) {
+        case AuthRegistered(:final message):
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                message ?? 'Registration successful. Please login.',
+              ),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+            ),
+          );
+          break;
+        case AuthAuthenticated():
+          // Persist credentials only on successful authentication
+          _persistCredentialsOnSuccess();
+          context.go(RoutePaths.home);
+          break;
+        case AuthError(:final message):
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+          break;
+        case AuthLoading():
+          // Already showing loading state
+          break;
+        case AuthInitial():
+        case AuthUnauthenticated():
+          setState(() => _isLoading = false);
+          break;
+      }
+    });
+  }
+
+  Future<void> _persistCredentialsOnSuccess() async {
+    try {
+      final localStorage = await ref.read(localStorageServiceProvider.future);
+
+      if (_rememberMe) {
+        await localStorage.setRememberMe(true);
+        await localStorage.saveLoginCredentials(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
+      } else {
+        await localStorage.clearLoginCredentials();
+      }
+    } catch (e) {
+      debugPrint('Error persisting credentials: $e');
+    }
   }
 
   Future<void> _loadSavedCredentials() async {
@@ -61,34 +127,22 @@ class _LoginPageState extends ConsumerState<LoginPage>
       setState(() => _isLoading = true);
 
       try {
-        // Save or clear credentials based on Remember Me
-        final localStorage = await ref.read(localStorageServiceProvider.future);
-
-        if (_rememberMe) {
-          await localStorage.setRememberMe(true);
-          await localStorage.saveLoginCredentials(
-            email: _emailController.text.trim(),
-            password: _passwordController.text,
-          );
-        } else {
-          await localStorage.clearLoginCredentials();
-        }
-
-        // Simulate loading for smooth transition
-        await Future.delayed(const Duration(milliseconds: 800));
-
-        if (mounted) {
-          context.go(RoutePaths.home);
-        }
+        // Call backend API for login. Listener will persist credentials on success.
+        await ref
+            .read(authControllerProvider.notifier)
+            .login(
+              email: _emailController.text.trim(),
+              password: _passwordController.text,
+            );
       } catch (e) {
         if (mounted) {
+          setState(() => _isLoading = false);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Login error: $e'),
               behavior: SnackBarBehavior.floating,
             ),
           );
-          setState(() => _isLoading = false);
         }
       }
     }
@@ -96,6 +150,9 @@ class _LoginPageState extends ConsumerState<LoginPage>
 
   @override
   Widget build(BuildContext context) {
+    // Setup listener setelah ref tersedia
+    _setupAuthListener();
+
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -126,9 +183,13 @@ class _LoginPageState extends ConsumerState<LoginPage>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Logo with scale animation
-                      ScaleInAnimation(
+                      TweenAnimationBuilder<double>(
                         duration: const Duration(milliseconds: 800),
                         curve: Curves.elasticOut,
+                        tween: Tween<double>(begin: 0.0, end: 1.0),
+                        builder: (context, value, child) {
+                          return Transform.scale(scale: value, child: child);
+                        },
                         child: Hero(
                           tag: 'app_logo',
                           child: Container(
@@ -173,7 +234,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
                       SlideInAnimation.fromBottom(
                         delay: const Duration(milliseconds: 200),
                         child: GradientText(
-                          text: 'Welcome Back',
+                          text: 'Welcome',
                           colors: [
                             theme.colorScheme.primary,
                             theme.colorScheme.secondary,
@@ -361,19 +422,52 @@ class _LoginPageState extends ConsumerState<LoginPage>
                             _SocialButton(
                               icon: Icons.g_mobiledata,
                               color: Colors.red,
-                              onTap: () {},
+                              onTap: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Feature coming soon!'),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    duration: const Duration(milliseconds: 200),
+                                  ),
+                                );
+                              },
                             ),
                             const SizedBox(width: 16),
                             _SocialButton(
                               icon: Icons.facebook,
                               color: Colors.blue,
-                              onTap: () {},
+                              onTap: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Feature coming soon!'),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    duration: const Duration(milliseconds: 200),
+                                  ),
+                                );
+                              },
                             ),
                             const SizedBox(width: 16),
                             _SocialButton(
                               icon: Icons.apple,
                               color: Colors.black87,
-                              onTap: () {},
+                              onTap: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Feature coming soon!'),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    duration: const Duration(milliseconds: 200),
+                                  ),
+                                );
+                              },
                             ),
                           ],
                         ),

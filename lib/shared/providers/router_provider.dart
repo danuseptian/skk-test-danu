@@ -7,14 +7,20 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/home/presentation/pages/analytics_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import 'app_providers.dart';
 
 part 'router_provider.g.dart';
 
 /// Application router configuration
 @riverpod
 GoRouter router(Ref ref) {
+  final secureStorage = ref.read(secureStorageServiceProvider);
+  final token = secureStorage.getCachedToken();
+
   return GoRouter(
-    initialLocation: RoutePaths.login,
+    initialLocation: (token != null && token.isNotEmpty)
+        ? RoutePaths.home
+        : RoutePaths.login,
     debugLogDiagnostics: true,
     routes: [
       GoRoute(

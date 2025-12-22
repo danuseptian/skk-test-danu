@@ -7,7 +7,7 @@ part of 'user_list_providers.dart';
 // **************************************************************************
 
 String _$userListRemoteDataSourceHash() =>
-    r'ec5d83797193e789f3359ef1298ce98b1631c98c';
+    r'f3860ae51acc9be04800467e64b046f855858421';
 
 /// See also [userListRemoteDataSource].
 @ProviderFor(userListRemoteDataSource)

@@ -23,6 +23,11 @@ class AuthAuthenticated extends AuthState {
   const AuthAuthenticated(this.user);
 }
 
+class AuthRegistered extends AuthState {
+  final String? message;
+  const AuthRegistered([this.message]);
+}
+
 class AuthUnauthenticated extends AuthState {
   const AuthUnauthenticated();
 }
@@ -96,7 +101,7 @@ class AuthController extends _$AuthController {
 
       result.fold(
         (failure) => state = AuthError(failure.message),
-        (user) => state = AuthAuthenticated(user),
+        (user) => state = AuthRegistered('Registration successful'),
       );
     } catch (e) {
       state = AuthError(e.toString());

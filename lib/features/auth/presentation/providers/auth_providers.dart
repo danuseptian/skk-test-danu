@@ -17,7 +17,8 @@ part 'auth_providers.g.dart';
 @riverpod
 Future<AuthLocalDataSource> authLocalDataSource(Ref ref) async {
   final prefs = await ref.watch(sharedPreferencesProvider.future);
-  return AuthLocalDataSourceImpl(prefs);
+  final secureStorage = ref.watch(secureStorageServiceProvider);
+  return AuthLocalDataSourceImpl(prefs, secureStorage);
 }
 
 @riverpod

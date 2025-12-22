@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/widgets/animated_widgets.dart';
 import '../../../users/presentation/providers/user_list_controller.dart';
+import '../../../users/domain/entities/user_list_item.dart';
 
 /// Analytics page with beautiful charts
 class AnalyticsPage extends ConsumerStatefulWidget {
@@ -47,7 +46,7 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
       backgroundColor: theme.colorScheme.surface,
       appBar: _buildAppBar(theme),
       body: usersAsync.when(
-        data: (users) => _buildContent(theme, users.length),
+        data: (users) => _buildContent(theme, users),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('Error: $error')),
       ),
@@ -58,6 +57,11 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
     return AppBar(
       elevation: 0,
       backgroundColor: theme.colorScheme.surface,
+      // Prevent Material3 surface tint / scrolled-under elevation from
+      // altering the app bar color when the content is scrolled.
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       title: SlideInAnimation.fromTop(
         duration: const Duration(milliseconds: 400),
         child: Row(
@@ -95,15 +99,49 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
     );
   }
 
-  Widget _buildContent(ThemeData theme, int totalUsers) {
+  Widget _buildContent(ThemeData theme, List<UserListItem> users) {
+    final totalUsers = users.length;
+    final activeCount = users.where((u) => u.isActive).length;
+    final inactiveCount = totalUsers - activeCount;
+    final now = DateTime.now();
+
+    // Monthly registrations for last 6 months (0 = oldest, 5 = newest)
+    final monthlyCounts = List<int>.filled(6, 0);
+    for (final u in users) {
+      if (u.createdAt == null) continue;
+      final monthsDiff =
+          (now.year - u.createdAt!.year) * 12 +
+          (now.month - u.createdAt!.month);
+      if (monthsDiff >= 0 && monthsDiff < 6) {
+        final idx = 5 - monthsDiff; // recent months at end
+        monthlyCounts[idx] = monthlyCounts[idx] + 1;
+      }
+    }
+
+    // Weekly registrations (last 7 days), index 0 = Monday .. 6 = Sunday
+    final weeklyCounts = List<int>.filled(7, 0);
+    for (final u in users) {
+      if (u.createdAt == null) continue;
+      final diff = now.difference(u.createdAt!).inDays;
+      if (diff >= 0 && diff < 7) {
+        final weekdayIndex = (u.createdAt!.weekday - 1) % 7; // Monday=0
+        weeklyCounts[weekdayIndex] = weeklyCounts[weekdayIndex] + 1;
+      }
+    }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSizes.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Summary Cards
+          // Summary Cards (Total / Active / Inactive)
           SlideInAnimation.fromTop(
-            child: _buildSummaryCards(theme, totalUsers),
+            child: _buildSummaryCards(
+              theme,
+              totalUsers,
+              activeCount,
+              inactiveCount,
+            ),
           ),
           const SizedBox(height: 24),
 
@@ -116,7 +154,10 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
               subtitle: 'Monthly new registrations',
               icon: Icons.trending_up_rounded,
               iconColor: AppColors.success,
-              child: SizedBox(height: 220, child: _buildLineChart(theme)),
+              child: SizedBox(
+                height: 220,
+                child: _buildLineChart(theme, monthlyCounts),
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -134,8 +175,10 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
                 height: 220,
                 child: Row(
                   children: [
-                    Expanded(child: _buildPieChart(theme, totalUsers)),
-                    _buildPieLegend(theme, totalUsers),
+                    Expanded(
+                      child: _buildPieChart(theme, activeCount, inactiveCount),
+                    ),
+                    _buildPieLegend(theme, activeCount, inactiveCount),
                   ],
                 ),
               ),
@@ -149,10 +192,13 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
             child: _buildChartCard(
               theme: theme,
               title: 'Weekly Activity',
-              subtitle: 'User logins per day',
+              subtitle: 'Registrations in last 7 days',
               icon: Icons.bar_chart_rounded,
               iconColor: AppColors.warning,
-              child: SizedBox(height: 220, child: _buildBarChart(theme)),
+              child: SizedBox(
+                height: 220,
+                child: _buildBarChart(theme, weeklyCounts),
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -175,7 +221,12 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
     );
   }
 
-  Widget _buildSummaryCards(ThemeData theme, int totalUsers) {
+  Widget _buildSummaryCards(
+    ThemeData theme,
+    int totalUsers,
+    int activeCount,
+    int inactiveCount,
+  ) {
     return Row(
       children: [
         Expanded(
@@ -183,7 +234,7 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
             icon: Icons.people_rounded,
             title: 'Total Users',
             value: totalUsers.toString(),
-            trend: '+12%',
+            trend: '',
             trendUp: true,
             color: theme.colorScheme.primary,
           ),
@@ -191,23 +242,23 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
         const SizedBox(width: 12),
         Expanded(
           child: _SummaryCard(
-            icon: Icons.person_add_rounded,
-            title: 'New Today',
-            value: '${Random().nextInt(10) + 1}',
-            trend: '+5%',
+            icon: Icons.trending_up_rounded,
+            title: 'Active',
+            value: activeCount.toString(),
+            trend: '',
             trendUp: true,
-            color: AppColors.success,
+            color: AppColors.warning,
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: _SummaryCard(
-            icon: Icons.trending_up_rounded,
-            title: 'Active',
-            value: '${(totalUsers * 0.7).round()}',
-            trend: '+8%',
-            trendUp: true,
-            color: AppColors.warning,
+            icon: Icons.person_off,
+            title: 'Inactive',
+            value: inactiveCount.toString(),
+            trend: '',
+            trendUp: false,
+            color: Colors.green,
           ),
         ),
       ],
@@ -282,10 +333,33 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
     );
   }
 
-  Widget _buildLineChart(ThemeData theme) {
+  Widget _buildLineChart(ThemeData theme, List<int> monthlyCounts) {
     return AnimatedBuilder(
       animation: _animationController,
       builder: (context, child) {
+        // Build month labels for the running months based on current month
+        final now = DateTime.now();
+        const monthNames = [
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec',
+        ];
+        final labels = List<String>.generate(monthlyCounts.length, (i) {
+          // i: 0 = oldest, last = newest. Compute month offset from now.
+          final monthsDiff = (monthlyCounts.length - 1) - i;
+          final dt = DateTime(now.year, now.month - monthsDiff, 1);
+          return monthNames[dt.month - 1];
+        });
+
         return LineChart(
           LineChartData(
             gridData: FlGridData(
@@ -317,10 +391,10 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
                   showTitles: true,
                   reservedSize: 30,
                   getTitlesWidget: (value, meta) {
-                    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-                    if (value.toInt() < months.length) {
+                    final idx = value.toInt();
+                    if (idx >= 0 && idx < labels.length) {
                       return Text(
-                        months[value.toInt()],
+                        labels[idx],
                         style: TextStyle(
                           color: theme.colorScheme.onSurface.withValues(
                             alpha: 0.5,
@@ -343,14 +417,13 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
             borderData: FlBorderData(show: false),
             lineBarsData: [
               LineChartBarData(
-                spots: [
-                  FlSpot(0, 20 * _animationController.value),
-                  FlSpot(1, 35 * _animationController.value),
-                  FlSpot(2, 28 * _animationController.value),
-                  FlSpot(3, 50 * _animationController.value),
-                  FlSpot(4, 42 * _animationController.value),
-                  FlSpot(5, 65 * _animationController.value),
-                ],
+                spots: List.generate(
+                  monthlyCounts.length,
+                  (i) => FlSpot(
+                    i.toDouble(),
+                    monthlyCounts[i] * _animationController.value,
+                  ),
+                ),
                 isCurved: true,
                 curveSmoothness: 0.35,
                 color: theme.colorScheme.primary,
@@ -395,19 +468,23 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
               ),
             ),
             minX: 0,
-            maxX: 5,
+            maxX: (monthlyCounts.length - 1).toDouble(),
             minY: 0,
-            maxY: 80,
+            maxY:
+                (monthlyCounts.isEmpty
+                        ? 10
+                        : (monthlyCounts.reduce((a, b) => a > b ? a : b) + 10))
+                    .toDouble(),
           ),
         );
       },
     );
   }
 
-  Widget _buildPieChart(ThemeData theme, int totalUsers) {
-    final active = (totalUsers * 0.65).round();
-    final inactive = (totalUsers * 0.25).round();
-    final pending = totalUsers - active - inactive;
+  Widget _buildPieChart(ThemeData theme, int activeCount, int inactiveCount) {
+    final total = (activeCount + inactiveCount) == 0
+        ? 1
+        : (activeCount + inactiveCount);
 
     return PieChart(
       PieChartData(
@@ -427,8 +504,8 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
         ),
         sections: [
           PieChartSectionData(
-            value: active.toDouble(),
-            title: '${(active / totalUsers * 100).round()}%',
+            value: activeCount.toDouble(),
+            title: '${(activeCount / total * 100).round()}%',
             color: AppColors.success,
             radius: _touchedPieIndex == 0 ? 65 : 55,
             titleStyle: TextStyle(
@@ -438,23 +515,12 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
             ),
           ),
           PieChartSectionData(
-            value: inactive.toDouble(),
-            title: '${(inactive / totalUsers * 100).round()}%',
+            value: inactiveCount.toDouble(),
+            title: '${(inactiveCount / total * 100).round()}%',
             color: theme.colorScheme.error,
             radius: _touchedPieIndex == 1 ? 65 : 55,
             titleStyle: TextStyle(
               fontSize: _touchedPieIndex == 1 ? 16 : 13,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          PieChartSectionData(
-            value: pending.toDouble(),
-            title: '${(pending / totalUsers * 100).round()}%',
-            color: AppColors.warning,
-            radius: _touchedPieIndex == 2 ? 65 : 55,
-            titleStyle: TextStyle(
-              fontSize: _touchedPieIndex == 2 ? 16 : 13,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -466,29 +532,27 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
     );
   }
 
-  Widget _buildPieLegend(ThemeData theme, int totalUsers) {
-    final active = (totalUsers * 0.65).round();
-    final inactive = (totalUsers * 0.25).round();
-    final pending = totalUsers - active - inactive;
-
+  Widget _buildPieLegend(ThemeData theme, int activeCount, int inactiveCount) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _LegendItem(color: AppColors.success, label: 'Active', value: active),
+        _LegendItem(
+          color: AppColors.success,
+          label: 'Active',
+          value: activeCount,
+        ),
         const SizedBox(height: 12),
         _LegendItem(
           color: theme.colorScheme.error,
           label: 'Inactive',
-          value: inactive,
+          value: inactiveCount,
         ),
-        const SizedBox(height: 12),
-        _LegendItem(color: AppColors.warning, label: 'Pending', value: pending),
       ],
     );
   }
 
-  Widget _buildBarChart(ThemeData theme) {
+  Widget _buildBarChart(ThemeData theme, List<int> weeklyCounts) {
     return AnimatedBuilder(
       animation: _animationController,
       builder: (context, child) {
@@ -570,13 +634,15 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
               ),
             ),
             barGroups: List.generate(7, (index) {
-              final values = [45, 72, 58, 85, 65, 92, 78];
+              final value = weeklyCounts.length > index
+                  ? weeklyCounts[index]
+                  : 0;
               final isWeekend = index >= 5;
               return BarChartGroupData(
                 x: index,
                 barRods: [
                   BarChartRodData(
-                    toY: values[index] * _animationController.value,
+                    toY: value * _animationController.value,
                     width: 22,
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(8),

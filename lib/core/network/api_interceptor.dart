@@ -1,5 +1,23 @@
 import 'package:dio/dio.dart';
 
+/// Auth Interceptor for adding Bearer token to requests
+class AuthInterceptor extends Interceptor {
+  final String? Function()? _getToken;
+
+  AuthInterceptor({String? Function()? getToken}) : _getToken = getToken;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    // Add Bearer token if available
+    final token = _getToken?.call();
+    if (token != null && token.isNotEmpty) {
+      options.headers['Authorization'] = 'Bearer $token';
+    }
+
+    super.onRequest(options, handler);
+  }
+}
+
 /// API Interceptor for handling request/response modifications
 class ApiInterceptor extends Interceptor {
   @override
@@ -8,12 +26,6 @@ class ApiInterceptor extends Interceptor {
     // Example: Add timestamp to all requests
     options.queryParameters['timestamp'] =
         DateTime.now().millisecondsSinceEpoch;
-
-    // You can add auth token here if using a different approach
-    // final token = await _getToken();
-    // if (token != null) {
-    //   options.headers['Authorization'] = 'Bearer $token';
-    // }
 
     super.onRequest(options, handler);
   }
@@ -28,12 +40,6 @@ class ApiInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     // Handle errors globally
-    // Example: Refresh token on 401
-    // if (err.response?.statusCode == 401) {
-    //   await _refreshToken();
-    //   // Retry the request
-    // }
-
     super.onError(err, handler);
   }
 }

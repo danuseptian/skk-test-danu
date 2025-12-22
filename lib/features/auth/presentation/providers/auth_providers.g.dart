@@ -7,7 +7,7 @@ part of 'auth_providers.dart';
 // **************************************************************************
 
 String _$authLocalDataSourceHash() =>
-    r'342cda0898b19a014a79c60b605aa62cf698e836';
+    r'9b660a8ee0fb22186c1c747bac7b2dcf0e7fd620';
 
 /// See also [authLocalDataSource].
 @ProviderFor(authLocalDataSource)

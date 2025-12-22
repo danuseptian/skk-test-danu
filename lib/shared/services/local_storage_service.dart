@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/constants/app_constants.dart';
 
 /// Service for local storage operations using SharedPreferences
+/// For sensitive data like tokens, use SecureStorageService instead
 class LocalStorageService {
   final SharedPreferences _prefs;
 
@@ -66,35 +67,8 @@ class LocalStorageService {
     return _prefs.containsKey(key);
   }
 
-  // Token operations
-  Future<bool> saveToken(String token) async {
-    return await setString(AppConstants.tokenKey, token);
-  }
-
-  String? getToken() {
-    return getString(AppConstants.tokenKey);
-  }
-
-  Future<bool> removeToken() async {
-    return await remove(AppConstants.tokenKey);
-  }
-
-  Future<bool> saveRefreshToken(String token) async {
-    return await setString(AppConstants.refreshTokenKey, token);
-  }
-
-  String? getRefreshToken() {
-    return getString(AppConstants.refreshTokenKey);
-  }
-
-  Future<bool> removeRefreshToken() async {
-    return await remove(AppConstants.refreshTokenKey);
-  }
-
-  // Clear auth data
-  Future<void> clearAuthData() async {
-    await removeToken();
-    await removeRefreshToken();
+  // User data operations (non-sensitive)
+  Future<void> clearUserData() async {
     await remove(AppConstants.userKey);
   }
 

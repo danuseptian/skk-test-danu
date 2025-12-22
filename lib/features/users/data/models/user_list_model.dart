@@ -1,25 +1,57 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
-
 import '../../domain/entities/user_list_item.dart';
 
-part 'user_list_model.freezed.dart';
-part 'user_list_model.g.dart';
-
 /// User list item model with JSON serialization
-@freezed
-class UserListModel with _$UserListModel {
-  const UserListModel._();
+/// Supports new API format with fullName and isActive fields
+class UserListModel {
+  final String id;
+  final String name;
+  final String email;
+  final String? avatarUrl;
+  final bool isActive;
+  final DateTime? createdAt;
 
-  const factory UserListModel({
-    required String id,
-    required String name,
-    required String email,
-    String? avatarUrl,
-    DateTime? createdAt,
-  }) = _UserListModel;
+  const UserListModel({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.avatarUrl,
+    this.isActive = true,
+    this.createdAt,
+  });
 
-  factory UserListModel.fromJson(Map<String, dynamic> json) =>
-      _$UserListModelFromJson(json);
+  /// Create from new API response format
+  /// API returns: { id, fullName, email, isActive, createdAt }
+  factory UserListModel.fromJson(Map<String, dynamic> json) {
+    return UserListModel(
+      id: json['id'] as String? ?? '',
+      name: json['fullName'] as String? ?? json['name'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      avatarUrl:
+          json['avatarUrl'] as String? ??
+          json['imageUrl'] as String? ??
+          json['image_url'] as String?,
+      isActive: json['isActive'] as bool? ?? json['active'] as bool? ?? true,
+      createdAt: () {
+        final raw =
+            json['createdAt'] ?? json['dateJoined'] ?? json['date_joined'];
+        if (raw == null) return null;
+        if (raw is String) return DateTime.tryParse(raw);
+        if (raw is int) return DateTime.fromMillisecondsSinceEpoch(raw);
+        return null;
+      }(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'fullName': name,
+      'email': email,
+      'avatarUrl': avatarUrl,
+      'isActive': isActive,
+      'dateJoined': createdAt?.toIso8601String(),
+    };
+  }
 
   /// Convert to domain entity
   UserListItem toEntity() {
@@ -28,6 +60,7 @@ class UserListModel with _$UserListModel {
       name: name,
       email: email,
       avatarUrl: avatarUrl,
+      isActive: isActive,
       createdAt: createdAt,
     );
   }
@@ -39,7 +72,26 @@ class UserListModel with _$UserListModel {
       name: entity.name,
       email: entity.email,
       avatarUrl: entity.avatarUrl,
+      isActive: entity.isActive,
       createdAt: entity.createdAt,
+    );
+  }
+
+  UserListModel copyWith({
+    String? id,
+    String? name,
+    String? email,
+    String? avatarUrl,
+    bool? isActive,
+    DateTime? createdAt,
+  }) {
+    return UserListModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      isActive: isActive ?? this.isActive,
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 }

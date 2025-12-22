@@ -6,9 +6,10 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/widgets/animated_widgets.dart';
 import '../../../../shared/providers/router_provider.dart';
-import '../../../../shared/providers/theme_provider.dart';
+// theme provider removed: dark-mode toggle removed from UI
 import '../../../users/domain/entities/user_list_item.dart';
 import '../../../users/presentation/providers/user_list_controller.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
 
 /// Home page displaying list of users with animations
 class HomePage extends ConsumerStatefulWidget {
@@ -127,6 +128,7 @@ class _HomePageState extends ConsumerState<HomePage>
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
+                duration: const Duration(milliseconds: 400),
               ),
             );
           },
@@ -143,6 +145,11 @@ class _HomePageState extends ConsumerState<HomePage>
     return AppBar(
       elevation: 0,
       backgroundColor: theme.colorScheme.surface,
+      // Prevent Material3 surface tint / scrolled-under elevation from
+      // altering the app bar color when the content is scrolled.
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       title: SlideInAnimation.fromTop(
         duration: const Duration(milliseconds: 400),
         child: Row(
@@ -201,14 +208,14 @@ class _HomePageState extends ConsumerState<HomePage>
             ),
           ),
         ),
-        // Settings Button
+        // Logout Button (replaced settings)
         SlideInAnimation.fromRight(
           delay: const Duration(milliseconds: 200),
           child: BouncingWidget(
             child: IconButton(
-              icon: const Icon(Icons.settings_rounded),
-              onPressed: () => _showSettingsBottomSheet(context),
-              tooltip: 'Settings',
+              icon: const Icon(Icons.logout_rounded),
+              onPressed: () => _showLogoutDialog(context),
+              tooltip: 'Logout',
             ),
           ),
         ),
@@ -216,140 +223,8 @@ class _HomePageState extends ConsumerState<HomePage>
     );
   }
 
-  /// Show Settings Bottom Sheet
-  void _showSettingsBottomSheet(BuildContext context) {
-    final theme = Theme.of(context);
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Consumer(
-        builder: (context, ref, child) {
-          final themeMode = ref.watch(themeModeNotifierProvider);
-          final isDarkMode = themeMode == ThemeMode.dark;
-
-          return SlideInAnimation.fromBottom(
-            duration: const Duration(milliseconds: 300),
-            child: Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Handle bar
-                  Container(
-                    margin: const EdgeInsets.only(top: 12),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  // Header
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.1,
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            Icons.settings_rounded,
-                            color: theme.colorScheme.primary,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Text(
-                          'Settings',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  // Settings Options
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                      children: [
-                        // Dark Mode Toggle
-                        _SettingsItem(
-                          icon: isDarkMode
-                              ? Icons.nightlight_round
-                              : Icons.wb_sunny_rounded,
-                          iconColor: isDarkMode ? Colors.indigo : Colors.orange,
-                          title: 'Dark Mode',
-                          subtitle: isDarkMode
-                              ? 'Currently on'
-                              : 'Currently off',
-                          trailing: Switch.adaptive(
-                            value: isDarkMode,
-                            onChanged: (value) {
-                              Navigator.pop(context);
-                              ref
-                                  .read(themeModeNotifierProvider.notifier)
-                                  .toggleTheme();
-                            },
-                            activeTrackColor: theme.colorScheme.primary,
-                            activeThumbColor: theme.colorScheme.onPrimary,
-                          ),
-                        ),
-                        // App Version
-                        _SettingsItem(
-                          icon: Icons.info_outline_rounded,
-                          iconColor: theme.colorScheme.primary,
-                          title: 'App Version',
-                          subtitle: '1.0.0',
-                          trailing: Icon(
-                            Icons.chevron_right_rounded,
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.3,
-                            ),
-                          ),
-                        ),
-                        const Divider(indent: 72, endIndent: 20),
-                        // Logout
-                        _SettingsItem(
-                          icon: Icons.logout_rounded,
-                          iconColor: AppColors.error,
-                          title: 'Logout',
-                          subtitle: 'Sign out from your account',
-                          isDestructive: true,
-                          onTap: () {
-                            Navigator.pop(context);
-                            _showLogoutDialog(context);
-                          },
-                          trailing: Icon(
-                            Icons.chevron_right_rounded,
-                            color: AppColors.error.withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  // Settings bottom sheet removed: dark-mode setting removed and
+  // settings button replaced by logout action in the app bar.
 
   Widget _buildWelcomeHeader(ThemeData theme) {
     return Container(
@@ -399,7 +274,7 @@ class _HomePageState extends ConsumerState<HomePage>
                 FadeInAnimation(
                   delay: const Duration(milliseconds: 300),
                   child: Text(
-                    'Welcome, User!',
+                    'Welcome!',
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -425,7 +300,12 @@ class _HomePageState extends ConsumerState<HomePage>
 
   Widget _buildStatsRow(ThemeData theme) {
     final usersAsync = ref.watch(userListControllerProvider);
-    final userCount = usersAsync.valueOrNull?.length ?? 0;
+    final users = usersAsync.valueOrNull ?? <dynamic>[];
+    final userCount = users.length;
+    final activeCount = users
+        .where((u) => (u as dynamic).isActive == true)
+        .length;
+    final inactiveCount = userCount - activeCount;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSizes.md),
@@ -442,19 +322,19 @@ class _HomePageState extends ConsumerState<HomePage>
           const SizedBox(width: 12),
           Expanded(
             child: _MiniStatsCard(
-              icon: Icons.person_add,
-              label: 'New Today',
-              value: '${(userCount * 0.1).round()}',
-              color: Colors.green,
+              icon: Icons.trending_up,
+              label: 'Active',
+              value: activeCount.toString(),
+              color: Colors.orange,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: _MiniStatsCard(
-              icon: Icons.trending_up,
-              label: 'Active',
-              value: '${(userCount * 0.8).round()}',
-              color: Colors.orange,
+              icon: Icons.person_off,
+              label: 'Inactive',
+              value: inactiveCount.toString(),
+              color: Colors.green,
             ),
           ),
         ],
@@ -554,9 +434,13 @@ class _HomePageState extends ConsumerState<HomePage>
           // Sort Button
           Expanded(
             child: _FilterChip(
-              icon: _sortAscending
-                  ? Icons.arrow_upward_rounded
-                  : Icons.arrow_downward_rounded,
+              icon: _sortBy == 'date'
+                  ? (_sortAscending
+                        ? Icons.arrow_downward_rounded
+                        : Icons.arrow_upward_rounded)
+                  : (_sortAscending
+                        ? Icons.arrow_upward_rounded
+                        : Icons.arrow_downward_rounded),
               label: _sortBy == 'name'
                   ? 'Name'
                   : _sortBy == 'email'
@@ -583,8 +467,7 @@ class _HomePageState extends ConsumerState<HomePage>
   List<UserListItem> _applySortAndFilter(List<UserListItem> users) {
     var filtered = users.where((user) {
       if (_filterStatus == 'all') return true;
-      // Simulate active/inactive based on user id
-      final isActive = user.id.hashCode % 2 == 0;
+      final isActive = user.isActive;
       return _filterStatus == 'active' ? isActive : !isActive;
     }).toList();
 
@@ -670,8 +553,8 @@ class _HomePageState extends ConsumerState<HomePage>
               trailing: _sortBy == 'name'
                   ? Icon(
                       _sortAscending
-                          ? Icons.arrow_upward_rounded
-                          : Icons.arrow_downward_rounded,
+                          ? Icons.arrow_downward_rounded
+                          : Icons.arrow_upward_rounded,
                       size: 20,
                     )
                   : null,
@@ -729,7 +612,7 @@ class _HomePageState extends ConsumerState<HomePage>
                     _sortAscending = !_sortAscending;
                   } else {
                     _sortBy = 'date';
-                    _sortAscending = true;
+                    _sortAscending = false; // default newest-first
                   }
                 });
                 Navigator.pop(context);
@@ -927,7 +810,8 @@ class _HomePageState extends ConsumerState<HomePage>
           child: _SwipeableUserCard(
             user: user,
             onTap: () => _showUserDetails(user),
-            onDelete: () => _confirmDeleteUser(user),
+            onDelete: () => _performDelete(user),
+            onConfirmDelete: () => _confirmDeleteUser(user),
           ),
         );
       },
@@ -1025,9 +909,10 @@ class _HomePageState extends ConsumerState<HomePage>
 
   void _showLogoutDialog(BuildContext context) {
     final theme = Theme.of(context);
+    final outerContext = context;
 
     showGeneralDialog(
-      context: context,
+      context: outerContext,
       barrierDismissible: true,
       barrierLabel: 'Logout Dialog',
       barrierColor: Colors.black54,
@@ -1188,9 +1073,14 @@ class _HomePageState extends ConsumerState<HomePage>
                             child: _DialogButton(
                               label: 'Logout',
                               icon: Icons.logout_rounded,
-                              onPressed: () {
+                              onPressed: () async {
                                 Navigator.pop(context);
-                                context.go(RoutePaths.login);
+                                final router = GoRouter.of(outerContext);
+                                await ref
+                                    .read(authControllerProvider.notifier)
+                                    .logout();
+                                if (!mounted) return;
+                                router.go(RoutePaths.login);
                               },
                               isPrimary: true,
                               isDestructive: true,
@@ -1256,15 +1146,50 @@ class _HomePageState extends ConsumerState<HomePage>
                       child: CircleAvatar(
                         radius: 30,
                         backgroundColor: Colors.white,
-                        child: Text(
-                          user.name.isNotEmpty
-                              ? user.name[0].toUpperCase()
-                              : '?',
-                          style: TextStyle(
-                            fontSize: 24,
-                            color: Theme.of(context).primaryColor,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        child: ClipOval(
+                          child:
+                              (user.avatarUrl != null &&
+                                  user.avatarUrl!.isNotEmpty)
+                              ? (user.avatarUrl!.startsWith('assets/')
+                                    ? Image.asset(
+                                        user.avatarUrl!,
+                                        width: 60,
+                                        height: 60,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : Image.network(
+                                        user.avatarUrl!,
+                                        width: 60,
+                                        height: 60,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stack) =>
+                                            Center(
+                                              child: Text(
+                                                user.name.isNotEmpty
+                                                    ? user.name[0].toUpperCase()
+                                                    : '?',
+                                                style: TextStyle(
+                                                  fontSize: 24,
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).primaryColor,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                      ))
+                              : Center(
+                                  child: Text(
+                                    user.name.isNotEmpty
+                                        ? user.name[0].toUpperCase()
+                                        : '?',
+                                    style: TextStyle(
+                                      fontSize: 24,
+                                      color: Theme.of(context).primaryColor,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                     ),
@@ -1352,6 +1277,26 @@ class _HomePageState extends ConsumerState<HomePage>
     return '${date.day}/${date.month}/${date.year}';
   }
 
+  /// Perform deletion without an extra confirmation (used for swipe)
+  Future<void> _performDelete(UserListItem user) async {
+    final success = await ref
+        .read(userListControllerProvider.notifier)
+        .deleteUser(user.id);
+
+    if (!mounted) return;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    scaffoldMessenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          success ? 'User deleted successfully' : 'Failed to delete user',
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: success ? AppColors.success : AppColors.error,
+      ),
+    );
+  }
+
   void _confirmDeleteUser(UserListItem user) {
     showDialog(
       context: context,
@@ -1384,29 +1329,7 @@ class _HomePageState extends ConsumerState<HomePage>
             ElevatedButton(
               onPressed: () async {
                 Navigator.pop(dialogContext);
-                final success = await ref
-                    .read(userListControllerProvider.notifier)
-                    .deleteUser(user.id);
-
-                if (mounted) {
-                  final scaffoldMessenger = ScaffoldMessenger.of(context);
-                  scaffoldMessenger.showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        success
-                            ? 'User deleted successfully'
-                            : 'Failed to delete user',
-                      ),
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      backgroundColor: success
-                          ? AppColors.success
-                          : AppColors.error,
-                    ),
-                  );
-                }
+                await _performDelete(user);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.error,
@@ -1426,8 +1349,14 @@ class _AnimatedUserCard extends StatefulWidget {
   final UserListItem user;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
+  final VoidCallback? onConfirmDelete;
 
-  const _AnimatedUserCard({required this.user, this.onTap, this.onDelete});
+  const _AnimatedUserCard({
+    required this.user,
+    this.onTap,
+    this.onDelete,
+    this.onConfirmDelete,
+  });
 
   @override
   State<_AnimatedUserCard> createState() => _AnimatedUserCardState();
@@ -1527,15 +1456,49 @@ class _AnimatedUserCardState extends State<_AnimatedUserCard>
                   child: CircleAvatar(
                     radius: 24,
                     backgroundColor: theme.colorScheme.surface,
-                    child: Text(
-                      widget.user.name.isNotEmpty
-                          ? widget.user.name[0].toUpperCase()
-                          : '?',
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: ClipOval(
+                      child:
+                          (widget.user.avatarUrl != null &&
+                              widget.user.avatarUrl!.isNotEmpty)
+                          ? (widget.user.avatarUrl!.startsWith('assets/')
+                                ? Image.asset(
+                                    widget.user.avatarUrl!,
+                                    width: 48,
+                                    height: 48,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Image.network(
+                                    widget.user.avatarUrl!,
+                                    width: 48,
+                                    height: 48,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stack) =>
+                                        Center(
+                                          child: Text(
+                                            widget.user.name.isNotEmpty
+                                                ? widget.user.name[0]
+                                                      .toUpperCase()
+                                                : '?',
+                                            style: TextStyle(
+                                              fontSize: 18,
+                                              color: theme.colorScheme.primary,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                  ))
+                          : Center(
+                              child: Text(
+                                widget.user.name.isNotEmpty
+                                    ? widget.user.name[0].toUpperCase()
+                                    : '?',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -1545,11 +1508,19 @@ class _AnimatedUserCardState extends State<_AnimatedUserCard>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        widget.user.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              widget.user.name,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Row(
@@ -1574,53 +1545,85 @@ class _AnimatedUserCardState extends State<_AnimatedUserCard>
                     ],
                   ),
                 ),
-                // Action menu
-                PopupMenuButton<String>(
-                  icon: Icon(
-                    Icons.more_vert_rounded,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.7),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  onSelected: (value) {
-                    if (value == 'view') {
-                      widget.onTap?.call();
-                    } else if (value == 'delete') {
-                      widget.onDelete?.call();
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'view',
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.visibility_outlined,
-                            size: 20,
-                            color: theme.colorScheme.primary,
+                // Active indicator + Action menu (indicator aligned to the right)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: widget.user.isActive
+                            ? AppColors.success
+                            : Colors.grey,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: theme.colorScheme.surface,
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.06),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
                           ),
-                          const SizedBox(width: AppSizes.sm),
-                          const Text('View Details'),
                         ],
                       ),
                     ),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.delete_outline,
-                            size: 20,
-                            color: AppColors.error,
-                          ),
-                          const SizedBox(width: AppSizes.sm),
-                          const Text(
-                            'Delete',
-                            style: TextStyle(color: AppColors.error),
-                          ),
-                        ],
+                    const SizedBox(width: 8),
+                    PopupMenuButton<String>(
+                      icon: Icon(
+                        Icons.more_vert_rounded,
+                        color: theme.colorScheme.primary.withValues(alpha: 0.7),
                       ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      onSelected: (value) {
+                        if (value == 'view') {
+                          widget.onTap?.call();
+                        } else if (value == 'delete') {
+                          // Prefer explicit confirmation callback if provided
+                          if (widget.onConfirmDelete != null) {
+                            widget.onConfirmDelete!.call();
+                          } else {
+                            widget.onDelete?.call();
+                          }
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'view',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.visibility_outlined,
+                                size: 20,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: AppSizes.sm),
+                              const Text('View Details'),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.delete_outline,
+                                size: 20,
+                                color: AppColors.error,
+                              ),
+                              const SizedBox(width: AppSizes.sm),
+                              const Text(
+                                'Delete',
+                                style: TextStyle(color: AppColors.error),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -2073,8 +2076,14 @@ class _SwipeableUserCard extends StatelessWidget {
   final UserListItem user;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
+  final VoidCallback? onConfirmDelete;
 
-  const _SwipeableUserCard({required this.user, this.onTap, this.onDelete});
+  const _SwipeableUserCard({
+    required this.user,
+    this.onTap,
+    this.onDelete,
+    this.onConfirmDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2134,7 +2143,12 @@ class _SwipeableUserCard extends StatelessWidget {
           ],
         ),
       ),
-      child: _AnimatedUserCard(user: user, onTap: onTap, onDelete: onDelete),
+      child: _AnimatedUserCard(
+        user: user,
+        onTap: onTap,
+        onDelete: onDelete,
+        onConfirmDelete: onConfirmDelete,
+      ),
     );
   }
 }
@@ -2157,8 +2171,8 @@ class _UserGridCardState extends State<_UserGridCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Simulate online status based on user id
-    final isOnline = widget.user.id.hashCode % 3 != 0;
+    // Use actual `isActive` flag from the user model
+    final isActive = widget.user.isActive;
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _isPressed = true),
@@ -2212,19 +2226,53 @@ class _UserGridCardState extends State<_UserGridCard> {
                   child: CircleAvatar(
                     radius: 36,
                     backgroundColor: theme.colorScheme.surface,
-                    child: Text(
-                      widget.user.name.isNotEmpty
-                          ? widget.user.name[0].toUpperCase()
-                          : '?',
-                      style: TextStyle(
-                        fontSize: 28,
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: ClipOval(
+                      child:
+                          (widget.user.avatarUrl != null &&
+                              widget.user.avatarUrl!.isNotEmpty)
+                          ? (widget.user.avatarUrl!.startsWith('assets/')
+                                ? Image.asset(
+                                    widget.user.avatarUrl!,
+                                    width: 72,
+                                    height: 72,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Image.network(
+                                    widget.user.avatarUrl!,
+                                    width: 72,
+                                    height: 72,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stack) =>
+                                        Center(
+                                          child: Text(
+                                            widget.user.name.isNotEmpty
+                                                ? widget.user.name[0]
+                                                      .toUpperCase()
+                                                : '?',
+                                            style: TextStyle(
+                                              fontSize: 28,
+                                              color: theme.colorScheme.primary,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                  ))
+                          : Center(
+                              child: Text(
+                                widget.user.name.isNotEmpty
+                                    ? widget.user.name[0].toUpperCase()
+                                    : '?',
+                                style: TextStyle(
+                                  fontSize: 28,
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                     ),
                   ),
                 ),
-                // Online indicator
+                // Active indicator (driven by backend `isActive`)
                 Positioned(
                   bottom: 2,
                   right: 2,
@@ -2232,16 +2280,16 @@ class _UserGridCardState extends State<_UserGridCard> {
                     width: 18,
                     height: 18,
                     decoration: BoxDecoration(
-                      color: isOnline ? Colors.green : Colors.grey,
+                      color: isActive ? AppColors.success : Colors.grey,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: theme.colorScheme.surface,
                         width: 3,
                       ),
-                      boxShadow: isOnline
+                      boxShadow: isActive
                           ? [
                               BoxShadow(
-                                color: Colors.green.withValues(alpha: 0.4),
+                                color: AppColors.success.withValues(alpha: 0.4),
                                 blurRadius: 6,
                                 spreadRadius: 1,
                               ),
@@ -2281,102 +2329,25 @@ class _UserGridCardState extends State<_UserGridCard> {
               ),
             ),
             const SizedBox(height: 8),
-            // Status badge
+            // Status badge (Active / Inactive)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: isOnline
-                    ? Colors.green.withValues(alpha: 0.1)
+                color: isActive
+                    ? AppColors.success.withValues(alpha: 0.1)
                     : Colors.grey.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                isOnline ? 'Online' : 'Offline',
+                isActive ? 'Active' : 'Inactive',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: isOnline ? Colors.green : Colors.grey,
+                  color: isActive ? AppColors.success : Colors.grey,
                 ),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Settings Item Widget
-class _SettingsItem extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-  final bool isDestructive;
-
-  const _SettingsItem({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    this.trailing,
-    this.onTap,
-    this.isDestructive = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: iconColor, size: 22),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: isDestructive
-                            ? AppColors.error
-                            : theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: isDestructive
-                            ? AppColors.error.withValues(alpha: 0.7)
-                            : theme.colorScheme.onSurface.withValues(
-                                alpha: 0.6,
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (trailing != null) trailing!,
-            ],
-          ),
         ),
       ),
     );

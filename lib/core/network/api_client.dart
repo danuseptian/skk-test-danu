@@ -7,8 +7,10 @@ import 'api_interceptor.dart';
 /// API Client using Dio for HTTP requests
 class ApiClient {
   late final Dio _dio;
+  final String? Function()? _getToken;
 
-  ApiClient({String? baseUrl}) {
+  ApiClient({String? baseUrl, String? Function()? getToken})
+    : _getToken = getToken {
     _dio = Dio(
       BaseOptions(
         baseUrl: baseUrl ?? AppConstants.baseUrl,
@@ -22,7 +24,7 @@ class ApiClient {
     );
 
     _dio.interceptors.addAll([
-      ApiInterceptor(),
+      AuthInterceptor(getToken: _getToken),
       LogInterceptor(requestBody: true, responseBody: true, error: true),
     ]);
   }

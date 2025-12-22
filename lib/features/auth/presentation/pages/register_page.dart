@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_sizes.dart';
@@ -6,16 +7,17 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/animated_widgets.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../shared/providers/router_provider.dart';
+import '../providers/auth_controller.dart';
 
 /// Registration page with beautiful animations
-class RegisterPage extends StatefulWidget {
+class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
 
   @override
-  State<RegisterPage> createState() => _RegisterPageState();
+  ConsumerState<RegisterPage> createState() => _RegisterPageState();
 }
 
-class _RegisterPageState extends State<RegisterPage>
+class _RegisterPageState extends ConsumerState<RegisterPage>
     with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -25,6 +27,56 @@ class _RegisterPageState extends State<RegisterPage>
 
   bool _isLoading = false;
   int _currentStep = 0;
+  bool _listenerSetup = false;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  void _setupAuthListener() {
+    if (_listenerSetup) return;
+    _listenerSetup = true;
+
+    ref.listenManual(authControllerProvider, (previous, next) {
+      if (!mounted) return;
+
+      switch (next) {
+        case AuthRegistered(:final message):
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                message ?? 'Registration successful. Please login.',
+              ),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+            ),
+          );
+          context.go(RoutePaths.login);
+          break;
+        case AuthAuthenticated():
+          context.go(RoutePaths.home);
+          break;
+        case AuthError(:final message):
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+          break;
+        case AuthLoading():
+          // Already showing loading state
+          break;
+        case AuthInitial():
+        case AuthUnauthenticated():
+          setState(() => _isLoading = false);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -39,17 +91,35 @@ class _RegisterPageState extends State<RegisterPage>
     if (_formKey.currentState?.validate() ?? false) {
       setState(() => _isLoading = true);
 
-      // Simulate loading for smooth transition
-      await Future.delayed(const Duration(milliseconds: 1000));
-
-      if (mounted) {
-        context.go(RoutePaths.home);
+      try {
+        // Call backend API for registration
+        // State changes will be handled by the listener in _setupAuthListener()
+        await ref
+            .read(authControllerProvider.notifier)
+            .register(
+              name: _nameController.text.trim(),
+              email: _emailController.text.trim(),
+              password: _passwordController.text,
+            );
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Registration error: $e'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    // Setup listener setelah ref tersedia
+    _setupAuthListener();
+
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -244,6 +314,13 @@ class _RegisterPageState extends State<RegisterPage>
                             PasswordStrengthIndicator(
                               password: _passwordController.text,
                             ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -266,7 +343,6 @@ class _RegisterPageState extends State<RegisterPage>
                             value,
                             _passwordController.text,
                           ),
-                          onSubmitted: (_) => _handleRegister(),
                         ),
                       ),
                     ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../../core/network/network_info.dart';
+import '../../../../shared/providers/app_providers.dart';
 import '../../data/datasources/user_list_datasource.dart';
 import '../../data/datasources/user_list_remote_datasource_impl.dart';
 import '../../data/repositories/user_list_repository_impl.dart';
@@ -14,12 +15,9 @@ part 'user_list_providers.g.dart';
 
 @riverpod
 UserListRemoteDataSource userListRemoteDataSource(Ref ref) {
-  // Use mock data source for development
-  return UserListMockDataSource();
-
-  // For production, use:
-  // final apiClient = ref.watch(apiClientProvider);
-  // return UserListRemoteDataSourceImpl(apiClient);
+  // Use real API data source for production
+  final apiClient = ref.watch(apiClientProvider);
+  return UserListRemoteDataSourceImpl(apiClient);
 }
 
 // ==================== Network Info ====================

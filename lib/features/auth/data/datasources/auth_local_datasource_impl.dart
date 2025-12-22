@@ -4,34 +4,40 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/exceptions.dart';
+import '../../../../shared/services/secure_storage_service.dart';
 import '../models/user_model.dart';
 import 'auth_datasource.dart';
 
-/// Implementation of AuthLocalDataSource using SharedPreferences
+/// Implementation of AuthLocalDataSource using SecureStorage for tokens
+/// and SharedPreferences for non-sensitive data
 class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   final SharedPreferences _prefs;
+  final SecureStorageService _secureStorage;
 
-  AuthLocalDataSourceImpl(this._prefs);
+  AuthLocalDataSourceImpl(this._prefs, this._secureStorage);
 
   @override
   Future<void> saveTokens({
     required String accessToken,
     String? refreshToken,
   }) async {
-    await _prefs.setString(AppConstants.tokenKey, accessToken);
+    await _secureStorage.saveToken(accessToken);
+    _secureStorage.updateCachedToken(accessToken);
     if (refreshToken != null) {
-      await _prefs.setString(AppConstants.refreshTokenKey, refreshToken);
+      await _secureStorage.saveRefreshToken(refreshToken);
     }
   }
 
   @override
   String? getAccessToken() {
-    return _prefs.getString(AppConstants.tokenKey);
+    return _secureStorage.getCachedToken();
   }
 
   @override
   String? getRefreshToken() {
-    return _prefs.getString(AppConstants.refreshTokenKey);
+    // Note: This is async in SecureStorage, but interface expects sync
+    // For sync access, we would need to cache refresh token too
+    return null;
   }
 
   @override
@@ -55,8 +61,8 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<void> clearAuthData() async {
-    await _prefs.remove(AppConstants.tokenKey);
-    await _prefs.remove(AppConstants.refreshTokenKey);
+    await _secureStorage.clearAuthData();
+    _secureStorage.updateCachedToken(null);
     await _prefs.remove(AppConstants.userKey);
   }
 

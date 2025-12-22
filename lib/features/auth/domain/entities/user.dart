@@ -4,6 +4,7 @@ class User {
   final String email;
   final String name;
   final String? avatarUrl;
+  final bool isActive;
   final DateTime? createdAt;
 
   const User({
@@ -11,6 +12,7 @@ class User {
     required this.email,
     required this.name,
     this.avatarUrl,
+    this.isActive = true,
     this.createdAt,
   });
 
@@ -20,6 +22,7 @@ class User {
     String? email,
     String? name,
     String? avatarUrl,
+    bool? isActive,
     DateTime? createdAt,
   }) {
     return User(
@@ -27,6 +30,7 @@ class User {
       email: email ?? this.email,
       name: name ?? this.name,
       avatarUrl: avatarUrl ?? this.avatarUrl,
+      isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -44,5 +48,6 @@ class User {
   int get hashCode => id.hashCode ^ email.hashCode ^ name.hashCode;
 
   @override
-  String toString() => 'User(id: $id, email: $email, name: $name)';
+  String toString() =>
+      'User(id: $id, email: $email, name: $name, isActive: $isActive)';
 }
