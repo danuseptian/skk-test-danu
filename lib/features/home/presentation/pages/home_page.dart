@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -10,6 +11,7 @@ import '../../../../shared/providers/router_provider.dart';
 import '../../../users/domain/entities/user_list_item.dart';
 import '../../../users/presentation/providers/user_list_controller.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../../../core/network/network_info.dart';
 
 /// Home page displaying list of users with animations
 class HomePage extends ConsumerStatefulWidget {
@@ -27,6 +29,10 @@ class _HomePageState extends ConsumerState<HomePage>
 
   // View mode: true = grid, false = list
   bool _isGridView = false;
+
+  // Connectivity
+  bool _isConnected = true;
+  StreamSubscription<bool>? _connectivitySubscription;
 
   // Sort options
   String _sortBy = 'name'; // 'name', 'email', 'date'
@@ -51,12 +57,24 @@ class _HomePageState extends ConsumerState<HomePage>
     Future.delayed(const Duration(milliseconds: 800), () {
       if (mounted) _fabController.forward();
     });
+
+    // Subscribe to connectivity changes
+    final networkInfo = NetworkInfoImpl();
+    networkInfo.isConnected.then((connected) {
+      if (mounted) setState(() => _isConnected = connected);
+    });
+    _connectivitySubscription = networkInfo.onConnectivityChanged.listen((
+      connected,
+    ) {
+      if (mounted) setState(() => _isConnected = connected);
+    });
   }
 
   @override
   void dispose() {
     _searchController.dispose();
     _fabController.dispose();
+    _connectivitySubscription?.cancel();
     super.dispose();
   }
 
@@ -81,6 +99,52 @@ class _HomePageState extends ConsumerState<HomePage>
         ),
         child: Column(
           children: [
+            // Offline banner
+            if (!_isConnected)
+              Container(
+                width: double.infinity,
+                color: Colors.orange.shade700,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 12,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.wifi_off, color: Colors.white),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'No internet connection — some features may be unavailable',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final networkInfo = NetworkInfoImpl();
+                        final connected = await networkInfo.isConnected;
+                        if (!mounted) return;
+                        setState(() => _isConnected = connected);
+                        if (!connected) {
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text('Still offline'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text(
+                        'Retry',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             // Welcome header with animation
             SlideInAnimation.fromTop(
               duration: const Duration(milliseconds: 500),
@@ -631,6 +695,15 @@ class _HomePageState extends ConsumerState<HomePage>
 
     return RefreshIndicator(
       onRefresh: () async {
+        if (!_isConnected) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No internet connection'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        }
         await ref.read(userListControllerProvider.notifier).refresh();
       },
       child: _isGridView ? _buildGridView(users) : _buildListView(users),

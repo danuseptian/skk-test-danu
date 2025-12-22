@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../../../shared/providers/router_provider.dart';
 import '../providers/auth_controller.dart';
+import '../../../../core/network/network_info.dart';
 
 /// Login page with beautiful animations
 class LoginPage extends ConsumerStatefulWidget {
@@ -124,6 +125,15 @@ class _LoginPageState extends ConsumerState<LoginPage>
 
   Future<void> _handleLogin() async {
     if (_formKey.currentState?.validate() ?? false) {
+      // Check network connectivity first and show a friendly UI warning if offline
+      final networkInfo = NetworkInfoImpl();
+      final connected = await networkInfo.isConnected;
+
+      if (!connected) {
+        _showNoConnectionWarning();
+        return;
+      }
+
       setState(() => _isLoading = true);
 
       try {
@@ -146,6 +156,57 @@ class _LoginPageState extends ConsumerState<LoginPage>
         }
       }
     }
+  }
+
+  void _showNoConnectionWarning() {
+    final theme = Theme.of(context);
+
+    final snackBar = SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: Colors.orange.shade700,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      content: Row(
+        children: [
+          Icon(Icons.wifi_off, color: Colors.white),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No internet connection',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Please check your connection and try again.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              setState(() => _isLoading = false);
+              // Optionally retry login after dismissing
+            },
+            child: Text(
+              'OK',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.95)),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(snackBar);
   }
 
   @override
@@ -293,7 +354,6 @@ class _LoginPageState extends ConsumerState<LoginPage>
                                   value,
                                   fieldName: 'Password',
                                 ),
-                                onSubmitted: (_) => _handleLogin(),
                               ),
                               const SizedBox(height: AppSizes.spacing12),
 
@@ -327,6 +387,9 @@ class _LoginPageState extends ConsumerState<LoginPage>
                                             borderRadius: BorderRadius.circular(
                                               10,
                                             ),
+                                          ),
+                                          duration: const Duration(
+                                            milliseconds: 200,
                                           ),
                                         ),
                                       );
